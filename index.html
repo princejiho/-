@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>항공기 금속 부식 산화환원 시뮬레이터 - 정비창 대시보드</title>
+    <!-- Google Fonts: Rajdhani for futuristic display, Inter for clean body text -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Default state does NOT have .advanced-mode-active, starting in clean Simple Mode -->
+    <div class="app-container" id="app-wrapper">
+        <!-- HEADER: Cockpit Dashboard Style -->
+        <header class="dashboard-header">
+            <div class="header-logo">
+                <div class="logo-icon"></div>
+                <div class="logo-text">
+                    <h1>항공 부식 정비 진단 시스템</h1>
+                    <span class="sub-text">AIRCRAFT CORROSION & LIFE-CYCLE MONITORING</span>
+                </div>
+            </div>
+            
+            <!-- MODE TOGGLE BUTTONS: Simple vs Advanced -->
+            <div class="header-mode-selector">
+                <div class="mode-switch-container">
+                    <button id="mode-simple-btn" class="mode-btn active">일반 정비 모드</button>
+                    <button id="mode-adv-btn" class="mode-btn">정밀 분석 모드</button>
+                </div>
+            </div>
+            
+            <div class="header-stats">
+                <div class="stat-box">
+                    <span class="label">시스템 상태</span>
+                    <span class="value text-success" id="system-status-val">정상 (NOMINAL)</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">진단 대상 기체 및 부품</span>
+                    <span class="value" id="active-airframe-val">F-35 기체 날개 조인트</span>
+                </div>
+                <div class="stat-box">
+                    <span class="label">모사 시간 (Sim Time)</span>
+                    <span class="value" id="sim-time-val">0000.0 시간</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT: 3 Columns -->
+        <main class="dashboard-grid">
+            
+            <!-- COLUMN 1: CONTROL PANEL -->
+            <section class="dashboard-card control-panel">
+                <div class="panel-header">
+                    <h2>시뮬레이션 제어판</h2>
+                    <span class="badge">입력 변수</span>
+                </div>
+                
+                <!-- SCENARIO SELECTOR -->
+                <div class="control-section">
+                    <label class="section-label">1. 시나리오 선택 (Scenario Select)</label>
+                    <div class="tab-group" role="tablist">
+                        <button class="tab-btn active" data-scenario="wing-joint" role="tab" aria-selected="true">
+                            <span class="tab-num">S1</span>
+                            <div class="tab-label">
+                                <span class="title">날개-동체 접합부</span>
+                                <span class="desc">알루미늄-강철/티타늄 갈바닉 부식</span>
+                            </div>
+                        </button>
+                        <button class="tab-btn" data-scenario="landing-gear" role="tab" aria-selected="false">
+                            <span class="tab-num">S2</span>
+                            <div class="tab-label">
+                                <span class="title">랜딩 기어 실린더 축</span>
+                                <span class="desc">고장력강 환경부식 & 도금 희생양극</span>
+                            </div>
+                        </button>
+                        <button class="tab-btn" data-scenario="engine-exhaust" role="tab" aria-selected="false">
+                            <span class="tab-num">S3</span>
+                            <div class="tab-label">
+                                <span class="title">엔진 가스터빈 날개</span>
+                                <span class="desc">니켈 초합금 고온 건식 산화</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- INDEPENDENT VARIABLES: Controls update dynamically based on scenario -->
+                <div class="control-section">
+                    <label class="section-label">2. 독립변인 설정 (원인 조작)</label>
+                    <div id="dynamic-controls">
+                        <!-- Controls injected by JS -->
+                    </div>
+                </div>
+
+                <!-- SIMULATION SPEED CONTROLS -->
+                <div class="control-section sim-controls">
+                    <label class="section-label">3. 시간 흐름 제어</label>
+                    <div class="sim-btn-group">
+                        <button id="play-pause-btn" class="btn btn-primary">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> 가동 (RUN)
+                        </button>
+                        <button id="reset-btn" class="btn btn-secondary">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg> 초기화
+                        </button>
+                    </div>
+                    <div class="speed-control-slider">
+                        <div class="slider-header">
+                            <span>시간 가속 배속</span>
+                            <span id="speed-display">1.0배속</span>
+                        </div>
+                        <input type="range" id="speed-slider" min="1" max="100" value="10" step="1">
+                    </div>
+                </div>
+
+                <!-- CHEMICAL PRINCIPLE CARD (ADVANCED ONLY) -->
+                <div class="chem-theory-panel advanced-only">
+                    <h3>산화환원 화학 반응식</h3>
+                    <div class="equations-box" id="equations-container">
+                        <!-- Reaction Equations Injected by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 2: VISUALIZATION PANEL -->
+            <section class="dashboard-card viz-panel">
+                <div class="panel-header">
+                    <h2>실시간 부식 모니터링 시각화</h2>
+                    <span class="badge badge-accent">모니터링</span>
+                </div>
+
+                <div class="visualizer-container">
+                    <!-- MACRO VIEW (Interactive Graphic) -->
+                    <div class="macro-view-box">
+                        <div class="view-title">거시 관찰 (Macro View) : 부품 외형 상태 변화</div>
+                        <div id="macro-render-area" class="graphic-render">
+                            <!-- Injected SVG for each scenario -->
+                        </div>
+                    </div>
+
+                    <!-- MICRO VIEW (magnifying glass effect) (ADVANCED ONLY) -->
+                    <div class="micro-view-box advanced-only">
+                        <div class="view-title">
+                            미시 관찰 (Micro View) : 원자·전자 단주의 산화환원 반응 메커니즘
+                            <span class="micro-status-dot pulse"></span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="micro-canvas"></canvas>
+                            <div class="magnifier-hud-ring"></div>
+                            <!-- Labels overlaying the canvas -->
+                            <div id="anode-label" class="canvas-label anode">산화전극 (ANODE - 전자 방출)</div>
+                            <div id="cathode-label" class="canvas-label cathode">환원전극 (CATHODE - 전자 흡수)</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 3: DIAGNOSTICS & MAINTENANCE -->
+            <section class="dashboard-card diagnostics-panel">
+                <div class="panel-header">
+                    <h2>부품 건전성 진단 및 정비 조치</h2>
+                    <span class="badge badge-warning">실시간 진단</span>
+                </div>
+
+                <!-- HEALTH GAUGE -->
+                <div class="diag-section health-section">
+                    <label class="section-label">부품 구조적 안전성 (Structural Integrity)</label>
+                    <div class="gauge-wrapper">
+                        <svg class="gauge-svg" viewBox="0 0 100 50">
+                            <!-- Background arc -->
+                            <path class="gauge-bg" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="8"></path>
+                            <!-- Animated foreground arc -->
+                            <path id="gauge-fill" class="gauge-fill text-success" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="8" stroke-dasharray="125.6" stroke-dashoffset="0"></path>
+                        </svg>
+                        <div class="gauge-readout">
+                            <span id="health-percentage">100%</span>
+                            <span class="lbl">건전성 상태</span>
+                        </div>
+                    </div>
+                    <div class="health-alert-bar" id="health-alert-bar">
+                        상태: 매우 양호
+                    </div>
+                </div>
+
+                <!-- SENSOR READOUTS (ADVANCED ONLY) -->
+                <div class="diag-section readouts-section advanced-only">
+                    <label class="section-label">센서 계측 데이터 (Sensor Telemetry)</label>
+                    <div class="readout-grid">
+                        <div class="readout-item">
+                            <span class="lbl">부식 반응 속도</span>
+                            <span class="val" id="corrosion-rate-val">0.00 μm/h</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="lbl">이종 금속 간 전위차 (ΔE)</span>
+                            <span class="val" id="potential-val">0.00 V</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="lbl">이온화 방출 속도</span>
+                            <span class="val" id="ion-speed-val">0.0배속</span>
+                        </div>
+                        <div class="readout-item">
+                            <span class="lbl">안전 수명 한계선</span>
+                            <span class="val" id="lifespan-val">1000 시간</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACTIONABLE MAINTENANCE INTERFACE -->
+                <div class="diag-section maintenance-section">
+                    <label class="section-label">항공기 정비 교범(AMM) 정비 조치 실행</label>
+                    <div class="action-buttons-container" id="maintenance-actions-container">
+                        <!-- Buttons injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- LOG CONSOLE (ADVANCED ONLY) -->
+                <div class="diag-section console-section advanced-only">
+                    <label class="section-label">블랙박스 정비 진단 로그 기록</label>
+                    <div class="log-console" id="log-console">
+                        <div class="log-line text-info">[00:00:00] 시뮬레이션 시스템이 초기화되었습니다. 시나리오: 날개-동체 접합부.</div>
+                        <div class="log-line text-success">[00:00:00] 표면 상태: 정상. 음극방식 보호막: 미작동.</div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MAIN APP SCRIPT -->
+    <script src="app.js"></script>
+</body>
+</html>
